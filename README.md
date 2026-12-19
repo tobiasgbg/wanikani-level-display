@@ -23,4 +23,4 @@ Install directly from **[Greasy Fork](https://greasyfork.org/en/scripts/611798-w
 
 - Loads the WKOF `Apiv2` module to read your current level (`wkof.user.level`, with a fallback to `wkof.Apiv2.get_endpoint('user')`).
 - Uses `wkof.on_pageload(['/', '/dashboard'], ...)` (with a fallback to `turbo:load`) so the badge appears reliably both on initial load and when navigating back to the dashboard via Turbo.
-- Injects a compact level badge directly to the left of the avatar in the top navigation bar (`.sitemap__section-header--account` / `.sitemap__avatar`) using WaniKani CSS custom properties so it adapts to your theme.
+- Injects a compact, clickable level badge directly to the left of the avatar in the top navigation bar (`.sitemap__section-header--account` / `.sitemap__avatar`) that links to `/level/<current-level>` and uses WaniKani CSS custom properties to adapt to your theme.

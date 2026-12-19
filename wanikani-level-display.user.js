@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         WaniKani Dashboard Level Display
 // @namespace    https://github.com/tobiasgbg/wanikani-level-display
-// @version      1.1.0
+// @version      1.2.0
 // @description  Displays your current WaniKani level in the top-right corner (to the left of your avatar) on the dashboard using WaniKani Open Framework (WKOF).
 // @author       tobiasgbg
 // @license      MIT
@@ -63,9 +63,20 @@
                 font-weight: 700;
                 line-height: 1.2;
                 white-space: nowrap;
+                text-decoration: none;
+                cursor: pointer;
                 background: var(--color-wk-panel-background, rgba(0, 0, 0, 0.06));
                 color: var(--color-text, #333333);
                 border: 1px solid var(--color-wk-panel-border, rgba(0, 0, 0, 0.12));
+                transition: filter 0.15s ease, border-color 0.15s ease;
+            }
+
+            #${WIDGET_ID} .wk-level-display__pill:hover,
+            #${WIDGET_ID} .wk-level-display__pill:focus-visible {
+                text-decoration: none;
+                color: var(--color-text, #333333);
+                border-color: var(--color-pink, #ff00aa);
+                filter: brightness(0.96);
             }
 
             #${WIDGET_ID} .wk-level-display__num {
@@ -154,8 +165,9 @@
                 badge.className = 'sitemap__section wk-level-display';
             }
 
-            const pill = document.createElement('span');
+            const pill = document.createElement('a');
             pill.className = 'wk-level-display__pill';
+            pill.href = `/level/${level}`;
             pill.setAttribute('aria-label', `Current WaniKani level: ${level}`);
 
             const label = document.createElement('span');
@@ -177,8 +189,9 @@
             numEl.textContent = String(level);
         }
         if (pillEl) {
+            pillEl.href = `/level/${level}`;
             pillEl.setAttribute('aria-label', `Current WaniKani level: ${level}`);
-            pillEl.title = `Current level: ${level}`;
+            pillEl.title = `Go to Level ${level}`;
         }
     }
 
