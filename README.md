@@ -9,6 +9,12 @@ A WaniKani userscript that displays your current level in the top-right corner (
 
 ## Installation
 
+### From Greasy Fork (Recommended)
+
+Install directly from **[Greasy Fork](https://greasyfork.org/en/scripts/611798-wanikani-dashboard-level-display)** and reload [WaniKani](https://www.wanikani.com/dashboard).
+
+### Manual Installation
+
 1. Open Tampermonkey / Violentmonkey and create a new script.
 2. Copy the contents of `wanikani-level-display.user.js` and paste them into the editor.
 3. Save the script and reload [WaniKani](https://www.wanikani.com/dashboard).
