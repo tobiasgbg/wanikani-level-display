@@ -1,0 +1,226 @@
+// ==UserScript==
+// @name         WaniKani Dashboard Level Display
+// @namespace    https://github.com/tobiasgbg/wanikani-level-display
+// @version      1.1.0
+// @description  Displays your current WaniKani level in the top-right corner (to the left of your avatar) on the dashboard using WaniKani Open Framework (WKOF).
+// @author       tobiasgbg
+// @license      MIT
+// @homepageURL  https://github.com/tobiasgbg/wanikani-level-display
+// @supportURL   https://github.com/tobiasgbg/wanikani-level-display/issues
+// @match        https://www.wanikani.com/*
+// @grant        none
+// @run-at       document-end
+// ==/UserScript==
+
+(function () {
+    'use strict';
+
+    const SCRIPT_NAME = 'WaniKani Dashboard Level Display';
+    const WIDGET_ID = 'wk-level-display-badge';
+    const STYLE_ID = 'wk-level-display-style';
+
+    // Ensure WaniKani Open Framework (WKOF) is installed
+    if (!window.wkof) {
+        if (
+            confirm(
+                `${SCRIPT_NAME} requires WaniKani Open Framework (WKOF).\n` +
+                    'Do you want to open the WKOF installation guide?'
+            )
+        ) {
+            window.location.href =
+                'https://community.wanikani.com/t/installing-wanikani-open-framework/28549';
+        }
+        return;
+    }
+
+    function isDashboardPath() {
+        const path = window.location.pathname;
+        return path === '/' || path === '/dashboard' || path === '/dashboard/';
+    }
+
+    function injectStyles() {
+        if (document.getElementById(STYLE_ID)) return;
+
+        const style = document.createElement('style');
+        style.id = STYLE_ID;
+        style.textContent = `
+            #${WIDGET_ID} {
+                display: inline-flex;
+                align-items: center;
+                align-self: center;
+                list-style: none;
+                margin: 0 8px 0 0;
+                padding: 0;
+            }
+
+            #${WIDGET_ID} .wk-level-display__pill {
+                display: inline-flex;
+                align-items: center;
+                gap: 6px;
+                padding: 6px 12px;
+                border-radius: 999px;
+                font-size: 16px;
+                font-weight: 700;
+                line-height: 1.2;
+                white-space: nowrap;
+                background: var(--color-wk-panel-background, rgba(0, 0, 0, 0.06));
+                color: var(--color-text, #333333);
+                border: 1px solid var(--color-wk-panel-border, rgba(0, 0, 0, 0.12));
+            }
+
+            #${WIDGET_ID} .wk-level-display__num {
+                color: var(--color-pink, #ff00aa);
+            }
+        `;
+        document.head.appendChild(style);
+    }
+
+    async function getUserLevel() {
+        // WKOF's Apiv2 module automatically populates wkof.user
+        if (window.wkof.user && typeof window.wkof.user.level === 'number') {
+            return window.wkof.user.level;
+        }
+
+        // Fallback: fetch the /user endpoint directly via WKOF Apiv2
+        const userData = await window.wkof.Apiv2.get_endpoint('user');
+        const level = userData?.level ?? userData?.data?.level;
+        if (typeof level !== 'number') {
+            throw new Error('Could not read user level from WKOF Apiv2.');
+        }
+        return level;
+    }
+
+    function findAvatarAnchor() {
+        // Locate the account section (avatar) in the top navigation bar (.sitemap)
+        const accountBtn = document.querySelector('.sitemap__section-header--account');
+        if (accountBtn) {
+            return accountBtn.closest('.sitemap__section, li') || accountBtn;
+        }
+
+        const accountSection = document.querySelector('.sitemap__section--account');
+        if (accountSection) {
+            return accountSection;
+        }
+
+        const avatarEl = document.querySelector(
+            'header .sitemap__avatar, header .user-avatar, .global-header .sitemap__avatar'
+        );
+        if (avatarEl) {
+            return avatarEl.closest('.sitemap__section, li, button, a') || avatarEl;
+        }
+
+        return null;
+    }
+
+    function waitForAvatarAnchor(timeoutMs = 5000) {
+        const existing = findAvatarAnchor();
+        if (existing) return Promise.resolve(existing);
+
+        return new Promise((resolve) => {
+            const observer = new MutationObserver(() => {
+                const anchor = findAvatarAnchor();
+                if (anchor) {
+                    observer.disconnect();
+                    clearTimeout(timer);
+                    resolve(anchor);
+                }
+            });
+
+            const timer = setTimeout(() => {
+                observer.disconnect();
+                resolve(null);
+            }, timeoutMs);
+
+            observer.observe(document.body, { childList: true, subtree: true });
+        });
+    }
+
+    function removeBadge() {
+        const existing = document.getElementById(WIDGET_ID);
+        if (existing) existing.remove();
+    }
+
+    function createOrUpdateBadge(avatarAnchor, level) {
+        let badge = document.getElementById(WIDGET_ID);
+
+        if (!badge) {
+            // Use <li> when the parent is a list (<ul class="sitemap">), otherwise <div>
+            const parentTag = avatarAnchor.parentElement?.tagName;
+            const tagName = parentTag === 'UL' || parentTag === 'OL' ? 'li' : 'div';
+
+            badge = document.createElement(tagName);
+            badge.id = WIDGET_ID;
+            if (tagName === 'li') {
+                badge.className = 'sitemap__section wk-level-display';
+            }
+
+            const pill = document.createElement('span');
+            pill.className = 'wk-level-display__pill';
+            pill.setAttribute('aria-label', `Current WaniKani level: ${level}`);
+
+            const label = document.createElement('span');
+            label.textContent = 'Level';
+
+            const num = document.createElement('span');
+            num.className = 'wk-level-display__num';
+
+            pill.append(label, num);
+            badge.append(pill);
+
+            // Insert directly to the left of the avatar
+            avatarAnchor.before(badge);
+        }
+
+        const numEl = badge.querySelector('.wk-level-display__num');
+        const pillEl = badge.querySelector('.wk-level-display__pill');
+        if (numEl) {
+            numEl.textContent = String(level);
+        }
+        if (pillEl) {
+            pillEl.setAttribute('aria-label', `Current WaniKani level: ${level}`);
+            pillEl.title = `Current level: ${level}`;
+        }
+    }
+
+    async function renderLevel() {
+        if (!isDashboardPath()) {
+            removeBadge();
+            return;
+        }
+
+        try {
+            injectStyles();
+            const [level, avatarAnchor] = await Promise.all([
+                getUserLevel(),
+                waitForAvatarAnchor(),
+            ]);
+
+            if (!avatarAnchor || !isDashboardPath()) return;
+            createOrUpdateBadge(avatarAnchor, level);
+        } catch (err) {
+            console.error(`[${SCRIPT_NAME}]`, err);
+        }
+    }
+
+    function initDashboard() {
+        window.wkof.include('Apiv2');
+        window.wkof.ready('Apiv2').then(renderLevel);
+    }
+
+    // Use WKOF's built-in Turbo support (wkof.on_pageload) when available,
+    // falling back to turbo:load for older versions of WKOF.
+    if (typeof window.wkof.on_pageload === 'function') {
+        window.wkof.on_pageload(['/', '/dashboard'], initDashboard, removeBadge);
+    } else {
+        document.addEventListener('turbo:load', () => {
+            if (isDashboardPath()) {
+                initDashboard();
+            } else {
+                removeBadge();
+            }
+        });
+        if (isDashboardPath()) {
+            initDashboard();
+        }
+    }
+})();
