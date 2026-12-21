@@ -1,6 +1,6 @@
 # WaniKani Dashboard Level Display
 
-A WaniKani userscript that displays your current level in the top-right corner (directly to the left of your avatar) on the dashboard using **WaniKani Open Framework (WKOF)**.
+A WaniKani userscript that displays your current level in the top-right navigation bar across WaniKani using **WaniKani Open Framework (WKOF)**.
 
 ## Prerequisites
 
@@ -22,5 +22,5 @@ Install directly from **[Greasy Fork](https://greasyfork.org/en/scripts/611798-w
 ## How It Works
 
 - Loads the WKOF `Apiv2` module to read your current level (`wkof.user.level`, with a fallback to `wkof.Apiv2.get_endpoint('user')`).
-- Uses `wkof.on_pageload(['/', '/dashboard'], ...)` (with a fallback to `turbo:load`) so the badge appears reliably both on initial load and when navigating back to the dashboard via Turbo.
+- Uses `wkof.on_pageload(/.*/, ...)` (with a fallback to `turbo:load`) so the badge appears reliably across all pages with the top navigation bar, including after Turbo transitions.
 - Injects a compact, clickable level badge directly to the left of the avatar in the top navigation bar (`.sitemap__section-header--account` / `.sitemap__avatar`) that links to `/level/<current-level>` and uses WaniKani CSS custom properties to adapt to your theme.
